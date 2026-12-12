@@ -716,10 +716,17 @@ def save(fig, name, png_only=False):
 
 
 def main():
+    global OUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=FILES, nargs="+", help="Rebuild selected displays during layout review")
     parser.add_argument("--png-only", action="store_true", help="Leave vector copies and the provenance audit unchanged")
+    parser.add_argument("--output-dir", type=Path, help="New directory for staged PNGs (requires --png-only)")
     args = parser.parse_args()
+    if args.output_dir is not None:
+        if not args.png_only:
+            parser.error("--output-dir requires --png-only to preserve publication vectors and audit")
+        OUT = args.output_dir
+        OUT.mkdir(parents=True, exist_ok=False)
     # Hash all other figure files and every consumed output; prove neither changed.
     protected = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.iterdir() if p.is_file() and p.name not in FILES}
     sources = {name: hashlib.sha256((DIST/name).read_bytes()).hexdigest() for name in INPUTS}

@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_reads  # noqa: E402
 from model_form_sensitivity import FORMS  # noqa: E402
 from run_suite import BASELINE, N_GRID, N_ITER  # noqa: E402
-from mtcpts.distributions import load_sej  # noqa: E402
+from mtcpts.distributions import load_sej_mixtures  # noqa: E402
 from mtcpts.model import Cell, Priors, run_cell  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
