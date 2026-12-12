@@ -23,7 +23,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from mtcpts.distributions import Fixed, load_sej  # noqa: E402
-from mtcpts.model import (DEVICE_STRATEGIES, STRATEGIES, Cell, Priors,  # noqa: E402
+from mtcpts.model import (DEVICE_STRATEGIES, STRATEGIES, Cell, CellResult, Priors,  # noqa: E402
                           calibration_curve, decision_surface, p_dh_negative, run_cell)
 from mtcpts.sensitivity import prcc, prcc_bootstrap  # noqa: E402
 
@@ -88,9 +88,10 @@ def _q(x, p):
     return float(np.percentile(x, p)) if len(x) else float("nan")
 
 
-def validity_gates(sej, out: Path) -> dict:
+def validity_gates(sej, out: Path, *, baseline: CellResult | None = None) -> dict:
     """Evaluate the blocking gates at the baseline cell BEFORE any decision output."""
-    res = run_cell(Cell(*BASELINE), sej, Priors(), n_iter=N_ITER, n_grid=N_GRID)
+    res = baseline if baseline is not None else run_cell(
+        Cell(*BASELINE), sej, Priors(), n_iter=N_ITER, n_grid=N_GRID)
     d = res.diag["S1a"]
     coll = float(np.nanmedian(d["collisions_per_day"]))
     pcv = float(np.nanmedian(d["collisions_per_day"] / np.maximum(d["violations_per_day"], 1e-300)))
@@ -153,11 +154,14 @@ def validity_gates(sej, out: Path) -> dict:
     return g
 
 
-def run_grid(sej, priors: Priors, out: Path, suffix: str) -> None:
+def run_grid(sej, priors: Priors, out: Path, suffix: str, *, baseline: CellResult | None = None) -> None:
     rows = []
     for q in GRID_Q:
         for L in GRID_L:
-            res = run_cell(Cell(q, L), sej, priors, n_iter=N_ITER, n_grid=N_GRID)
+            if suffix == "primary" and (q, L) == BASELINE and baseline is not None:
+                res = baseline
+            else:
+                res = run_cell(Cell(q, L), sej, priors, n_iter=N_ITER, n_grid=N_GRID)
             row = {"q_vph_dir": q, "section_m": L,
                    "stable_frac": float(np.mean(res.draws["_stable"]))}
             for key in DEVICE_STRATEGIES:
@@ -197,8 +201,9 @@ def run_grid(sej, priors: Priors, out: Path, suffix: str) -> None:
         w.writerows(rows)
 
 
-def run_baseline_extras(sej, out: Path) -> None:
-    res = run_cell(Cell(*BASELINE), sej, Priors(), n_iter=N_ITER, n_grid=N_GRID)
+def run_baseline_extras(sej, out: Path, *, baseline: CellResult | None = None) -> None:
+    res = baseline if baseline is not None else run_cell(
+        Cell(*BASELINE), sej, Priors(), n_iter=N_ITER, n_grid=N_GRID)
     dh = res.h_s1a - res.h_s0
 
     # PRCC on dH, sampled inputs only (drop private diagnostics); S1a (primary) and S2
@@ -296,13 +301,17 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=args.dist is None)
     sej = load_sej(MODEL / "config")
 
-    validity_gates(sej, out)                      # blocking, before any decision output
+    # The primary grid and extras use exactly the gate's cell, priors and seeded draws.
+    primary = variant_priors("primary")
+    baseline = run_cell(Cell(*BASELINE), sej, primary, n_iter=N_ITER, n_grid=N_GRID)
+    validity_gates(sej, out, baseline=baseline)  # blocking, before any decision output
 
     print("\n=== GRID ===")
-    for suffix in ("primary", "optdev", "pessdev"):
+    run_grid(sej, primary, out, "primary", baseline=baseline)
+    for suffix in ("optdev", "pessdev"):
         run_grid(sej, variant_priors(suffix), out, suffix)
     print("\n=== BASELINE EXTRAS ===")
-    run_baseline_extras(sej, out)
+    run_baseline_extras(sej, out, baseline=baseline)
     print(f"\nartefacts -> {out}")
 
 

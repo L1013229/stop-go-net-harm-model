@@ -17,8 +17,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from decision_outputs_s2 import (HEADON_C, HEADON_REC, MARGIN, STRIKE_C, STRIKE_REC, BASELINE,  # noqa: E402
-                                 MODEL, UNGATED_R_V2, load_sej_mixtures, newest_dist, record_reads)
-from mtcpts.distributions import Uniform  # noqa: E402
+                                 MODEL, UNGATED_R_V2, newest_dist, record_reads)
+from mtcpts.distributions import Uniform, load_sej  # noqa: E402
 from mtcpts.model import Cell, Priors, run_cell  # noqa: E402
 
 COLL_REC = 3.3e-5

@@ -16,6 +16,7 @@ canonical figsize here (inches) and must not be changed without his direction.
 from __future__ import annotations
 
 import csv
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -32,7 +33,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 MODEL = Path(__file__).resolve().parents[1]
 DIST = MODEL / "outputs/dist/capfix_20260927"
 FIG = MODEL / "outputs" / "figures_trr"
-FIG.mkdir(parents=True, exist_ok=True)
 
 # validated categorical slots (dataviz palette, light surface); lightness-ordered
 BLUE, AQUA, GOLD = "#2a78d6", "#1baf7a", "#eda100"
@@ -739,6 +739,13 @@ def fig_speed():
 
 
 def main():
+    global FIG
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, help="New directory for staged figures")
+    args = parser.parse_args()
+    if args.output_dir is not None:
+        FIG = args.output_dir
+    FIG.mkdir(parents=True, exist_ok=args.output_dir is None)
     tr = np.load(DIST / "baseline_traces.npz")
     gates = json.loads((DIST / "validity_gates.json").read_text())
     bands = json.loads((MODEL.parent / "research" / "controller-strike-band.json").read_text())

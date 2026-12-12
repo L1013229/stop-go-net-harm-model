@@ -1,6 +1,6 @@
 """Decision outputs for the attended AFAD arm (S2), docs/prespec.md Addendum A5.
 
-Reads the newest production dist (baseline traces) and writes decision_summary_s2.json.
+Reads the selected production dist (baseline traces) and writes decision_summary_s2.json.
 Everything is computed from the saved per-iteration traces with the same record-calibration
 arithmetic as decision_outputs.py: the controller axis scales S0's lane-standing pathway, the
 head-on axis scales the violation-conflict pathway in every arm. The head-on record was
@@ -13,6 +13,7 @@ baseline cell, from the single-source ungated rate, and reported as a band.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -122,8 +123,13 @@ def summarise(parts: dict, h: dict) -> dict:
     return out
 
 
-def main() -> None:
-    dist = newest_dist()
+def main(input_dir: Path | None = None, output_dir: Path | None = None) -> None:
+    if input_dir is not None and output_dir is None:
+        raise ValueError("A custom input directory requires a new output directory")
+    dist = newest_dist() if input_dir is None else input_dir
+    out = dist if output_dir is None else output_dir
+    if output_dir is not None:
+        out.mkdir(parents=True, exist_ok=False)
     t = np.load(dist / "baseline_traces.npz")
     parts = {s: {k: t[f"part_{s}_{k}"] for k in ("W1", "W3", "W5", "W4d", "W5b")}
              for s in ("S0", "S1a", "S1b", "S2")}
@@ -166,7 +172,7 @@ def main() -> None:
     fake = SimpleNamespace(parts=parts, diag={"S2": diag_s2, "S1a": diag_s1a})
     surf = decision_surface(fake, "S2", lam_w3=np.geomspace(2.4e-4, 2.5, 61),
                             lam_w5=np.geomspace(0.05, 60.0, 61))
-    np.savez_compressed(dist / "decision_surface_s2.npz",
+    np.savez_compressed(out / "decision_surface_s2.npz",
                         **{k: np.asarray(v) for k, v in surf.items()})
 
     # ---- reads requested by review round 1 (all from the same traces) ------------------
@@ -262,14 +268,20 @@ def main() -> None:
     summary["s2_operator_calibrated_dh_median"] = float(np.median(d[np.isfinite(d)]))
     summary["s2_operator_calibrated_p_equivalent"] = float((np.abs(d[np.isfinite(d)]) <= MARGIN).mean())
 
-    (dist / "decision_summary_s2.json").write_text(json.dumps(summary, indent=2))
+    (out / "decision_summary_s2.json").write_text(json.dumps(summary, indent=2))
     for k, v in summary.items():
         if isinstance(v, float):
             print(f"  {k:46s} {v:.6g}")
         else:
             print(f"  {k:46s} {v}")
-    print(f"\n-> {dist / 'decision_summary_s2.json'}")
+    print(f"\n-> {out / 'decision_summary_s2.json'}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input-dir", type=Path, help="Directory with baseline_traces.npz")
+    parser.add_argument("--output-dir", type=Path, help="New directory. Default replaces publication outputs.")
+    args = parser.parse_args()
+    if args.input_dir is not None and args.output_dir is None:
+        parser.error("--input-dir requires --output-dir")
+    main(args.input_dir, args.output_dir)

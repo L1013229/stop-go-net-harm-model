@@ -8,6 +8,7 @@ the decision can be read with it restored.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
@@ -26,12 +27,15 @@ DIST = MODEL / "outputs/dist/capfix_20260927"
 BASELINE = (300, 250)
 
 
-def main() -> None:
+def main(output_dir: Path | None = None) -> None:
+    out = DIST if output_dir is None else output_dir
+    if output_dir is not None:
+        out.mkdir(parents=True, exist_ok=False)
     sej = load_sej(MODEL / "config")
     res = run_cell(Cell(*BASELINE), sej, Priors(), n_iter=20_000, n_grid=128)
     P = res.parts
 
-    with open(DIST / "calibration_curve.csv", "w", newline="") as fh:
+    with open(out / "calibration_curve.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["lambda", "headon_collisions_per_op_day", "p_dh_neg",
                     "p_dh_neg_with_queue_gap"])
@@ -44,7 +48,7 @@ def main() -> None:
     surf = decision_surface(res, "S1a",
                             lam_w3=np.geomspace(2.4e-4, 2.5, 61),
                             lam_w5=np.geomspace(0.05, 60.0, 61))
-    np.savez_compressed(DIST / "decision_surface.npz",
+    np.savez_compressed(out / "decision_surface.npz",
                         **{k: np.asarray(v) for k, v in surf.items()})
 
     # read the surface at the record, on both axes (research/*-bounds.md)
@@ -133,11 +137,13 @@ def main() -> None:
         "clearance_s1": float(np.nanmedian(res.diag["S1a"]["clearance_s"])),
         **cross,
     }
-    (DIST / "decision_summary.json").write_text(json.dumps(summary, indent=2))
+    (out / "decision_summary.json").write_text(json.dumps(summary, indent=2))
     for k, v in summary.items():
         print(f"  {k:38s} {v:.6g}" if isinstance(v, float) else f"  {k:38s} {v}")
-    print(f"\n-> {DIST}")
+    print(f"\n-> {out}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, help="New directory. Default replaces publication outputs.")
+    main(parser.parse_args().output_dir)

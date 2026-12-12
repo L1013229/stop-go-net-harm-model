@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """Journal figures for the v1.5 manuscript, built from the saved production outputs.
 
-Run: python3 model/scripts/make_figures_v15.py [--only NAME ...]
-
-Writes into trr/manuscript/figures/:
-  fig_tree.png               Figure 3: the four questions with the surviving counts
-  fig3_decision_surface.png  Figure 4: break-even maps, signals and the device (tied operator exposure)
-  fig_spread.png             Figure 5: change against the margin, three rows
-  fig9_sight.png             Figure 6: head-on harm against mutual sight
-  fig_injury_speed.png       Figure 7: injury curves and the speed sweep
+Use --output-dir NEW_DIRECTORY to stage a build outside model/outputs/figures_trr.
+Use --strict-only with actual output filenames to build only the requested files.
+The legacy --only option retains its historical aliases and additional outputs.
 
 Every value is a re-read of the saved draws in baseline_traces.npz or of the saved
 summaries; nothing is sampled and no prior changes. Colour is used where it separates
@@ -412,24 +407,36 @@ def fig_speed_sweep():
 
 
 def main():
+    global OUT
+    # Output filename, historical selector (None means unconditional), builder, summary key.
+    builders = (
+        ("fig_tree.png", "fig_tree.png", lambda: fig_tree(data), "tree"),
+        ("fig3_decision_surface.png", "fig3_decision_surface.png", lambda: fig_maps(data), "maps"),
+        ("fig_spread.png", "fig_spread.png", lambda: fig_spread(data), None),
+        ("fig_prcc_record.png", "fig9_sight.png", lambda: fig_prcc(data), "prcc"),
+        ("fig9_sight.png", None, fig_sight, None),
+        ("fig_injury_curves.png", "fig_injury_speed.png", fig_injury_curves, None),
+        ("fig_speed_sweep.png", None, fig_speed_sweep, "speed"),
+    )
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--only", nargs="+", default=None)
+    selection = ap.add_mutually_exclusive_group()
+    selection.add_argument("--only", nargs="+", help="Legacy selection with extra outputs")
+    selection.add_argument("--strict-only", nargs="+", choices=[row[0] for row in builders])
+    ap.add_argument("--output-dir", type=Path, help="New directory for staged PNGs")
     args = ap.parse_args()
+    if args.output_dir is not None:
+        args.output_dir.mkdir(parents=True, exist_ok=False)
+        OUT = args.output_dir
     data = Data()
-    want = lambda n: args.only is None or n in args.only
     out = {}
-    if want("fig_tree.png"):
-        out["tree"] = fig_tree(data)
-    if want("fig3_decision_surface.png"):
-        out["maps"] = fig_maps(data)
-    if want("fig_spread.png"):
-        fig_spread(data)
-    if want("fig9_sight.png"):
-        out["prcc"] = fig_prcc(data)
-    fig_sight()
-    if want("fig_injury_speed.png"):
-        fig_injury_curves()
-    out["speed"] = fig_speed_sweep()
+    for filename, legacy, build, key in builders:
+        if args.strict_only and filename not in args.strict_only:
+            continue
+        if args.only and legacy is not None and legacy not in args.only:
+            continue
+        result = build()
+        if key is not None:
+            out[key] = result
     print(json.dumps(out, indent=1, default=float))
 
 
