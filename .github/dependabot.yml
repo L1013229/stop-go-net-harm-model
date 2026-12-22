@@ -19,6 +19,9 @@ updates:
 
   - package-ecosystem: uv
     directory: /
+    # Include the packages that only the lock names.
+    allow:
+      - dependency-type: all
     schedule:
       interval: weekly
       day: monday
