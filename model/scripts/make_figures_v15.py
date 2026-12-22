@@ -225,7 +225,7 @@ def fig_maps(data):
         ax.set_title(title, loc="left", fontsize=9.5, pad=6)
         ax.set_xlabel("recorded head-on rate", fontsize=9)
     axes[0].set_ylabel("recorded controller-strike rate", fontsize=9)
-    fig.text(.51, .215, "both axes in serious-harm events per operation day", ha="center", fontsize=9, color=MUTED)
+    fig.text(.51, .205, "both axes in serious-harm events per operation day", ha="center", fontsize=9, color=MUTED)
     cax = fig.add_axes([.30, .11, .40, .03])
     cb = fig.colorbar(im, cax=cax, orientation="horizontal", ticks=[0, .5, 1])
     cb.set_label("probability that the substitute reduces serious harm", fontsize=9)
