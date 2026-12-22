@@ -46,8 +46,8 @@ for source in sources["sources"]:
                 response.raise_for_status()
         row["sha256"] = hashlib.sha256(body).hexdigest()
         if body.startswith(b"%PDF"):
-            import fitz
-            text = " ".join(page.get_text() for page in fitz.open(stream=body, filetype="pdf"))
+            import pymupdf
+            text = " ".join(page.get_text() for page in pymupdf.open(stream=body, filetype="pdf"))
             row["format"] = "PDF"
         elif source["id"] == "DFT_GUIDE":
             assert body.startswith(b"PK"), "Not an XLSX ZIP"

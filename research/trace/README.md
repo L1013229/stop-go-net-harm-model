@@ -4,9 +4,10 @@ Audit date: 28 September 2026, Pacific/Auckland. Read `../traceability.md` first
 
 ## Offline reproduction
 
-Python 3.10+ and `requests` for `stats19_trace.py`; the other two offline scripts use the standard library. Run from the repository root:
+`stats19_trace.py` needs `requests`; the other two offline scripts use the standard library. Install the locked packages with Python 3.12 or later. `PyMuPDF` is left out on Python 3.15 because its `onnxruntime` dependency has no build for it yet, so use 3.12 to 3.14 for `verify_sources.py`. Run from the repository root:
 
 ```bash
+python3 -m pip install --require-hashes -r research/trace/requirements.txt
 python3 research/trace/stats19_trace.py
 python3 research/trace/worksafe_trace.py
 python3 research/trace/calculations.py

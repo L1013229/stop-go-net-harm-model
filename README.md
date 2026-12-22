@@ -36,7 +36,7 @@ Start with [the results registry](results/REGISTRY.md), [saved headline reads](m
 
 ## Reproduce in scratch space
 
-Use Python 3.11 or later with numpy, scipy, matplotlib and pytest from the repository root. Work in a disposable copy with full Git history. The suite checks that the prespecification and priors are clean and the prespecification was committed by the time the priors were frozen.
+Use Python 3.12 or later and install the locked packages with `python3 -m pip install --require-hashes -r requirements.txt` from the repository root. Work in a disposable copy with full Git history. The suite checks that the prespecification and priors are clean and the prespecification was committed by the time the priors were frozen.
 
 ```bash
 python3 -m pytest model/tests
@@ -52,7 +52,7 @@ Each output path must be new. The suite takes about 40 minutes. Its default uses
 
 ### Stage figures from saved publication data
 
-With the full release files available, use separate directories under the scratch root above. The v12 plots also need Pillow.
+With the full release files available, use separate directories under the scratch root above.
 
 ```bash
 python3 model/scripts/make_figures_v15.py --output-dir "$stage/v15" --strict-only fig_tree.png fig_injury_curves.png fig3_decision_surface.png fig_spread.png fig9_sight.png fig_speed_sweep.png
