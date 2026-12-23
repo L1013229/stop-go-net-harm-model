@@ -52,7 +52,8 @@ updates:
       research:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-    labels: ["dependencies", "python", "merge:ready"]
+    # No merge:ready. The required check does not install this lock, so a person merges its updates.
+    labels: ["dependencies", "python"]
     cooldown:
       default-days: 3
       semver-major-days: 14
